@@ -1,0 +1,73 @@
+version: 7
+name: Automated_Counter_Machine
+description: ""
+tags:
+  - name: EnableIn
+    dataType: BOOL
+    usage: input
+    defaultValue: 1
+    description: Enable Input - System Defined Parameter
+  - name: EnableOut
+    dataType: BOOL
+    usage: output
+    description: Enable Output - System Defined Parameter
+  - name: StartPB
+    description: Push Botton to start machine
+    usage: input
+    dataType: BOOL
+  - name: StopPB
+    description: Push Botton to stop machine
+    usage: input
+    dataType: BOOL
+  - name: StartMachine
+    description: Communicates Push Bottom to start the Product movement
+    usage: output
+    dataType: BOOL
+  - name: Raw_Product_Output
+    description: Simulates a raw product entering the machine
+    usage: local
+    dataType: TIMER
+    defaultValue:
+      PRE: 250
+  - name: Machine_To_Machine_Time
+    description: Timer to process the raw material to the refinery
+    usage: local
+    dataType: TIMER
+    defaultValue:
+      PRE: 500
+  - name: Raw_Product_Batch
+    description: Machine that processes raw product to be refined
+    usage: local
+    dataType: COUNTER
+    defaultValue:
+      PRE: 10
+  - name: Refined_Product_Batch
+    description: Machine that refines treated products
+    usage: local
+    dataType: COUNTER
+    defaultValue:
+      PRE: 15
+  - name: StopBatch
+    description: Timer to stop the whole batch
+    usage: local
+    dataType: TIMER
+    defaultValue:
+      PRE: 5000
+  - name: Processed_BatchComplete
+    description: Products to refinery
+    usage: output
+    dataType: BOOL
+routines:
+  Logic:
+    type: ld
+    content: |-
+      [XIC(StartPB),XIC(StartMachine)]XIO(StopPB)OTL(StartMachine);
+      XIC(StartMachine)XIO(StopBatch.EN)XIO(Raw_Product_Batch.DN)TON(Raw_Product_Output,?,?);
+      XIC(Raw_Product_Output.DN)XIO(Refined_Product_Batch.DN)CTU(Raw_Product_Batch,?,?);
+      XIC(Raw_Product_Output.DN)RES(Raw_Product_Output);
+      XIC(Raw_Product_Batch.DN)TON(Machine_To_Machine_Time,?,?);
+      XIC(Machine_To_Machine_Time.DN)[OTE(Processed_BatchComplete),RES(Raw_Product_Batch)];
+      XIC(Processed_BatchComplete)CTU(Refined_Product_Batch,?,?);
+      XIC(Refined_Product_Batch.DN)TON(StopBatch,?,?);
+      XIC(StopBatch.DN)[OTU(StartMachine),RES(Raw_Product_Batch)RES(Refined_Product_Batch)];
+      XIC(StopPB)OTU(StartMachine)RES(Raw_Product_Batch)RES(Refined_Product_Batch);
